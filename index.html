@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>都更大作戰：海砂屋的逆襲</title>
+<meta name="description" content="一款寓教於樂的都市更新互動遊戲：在重重困難中推動都更，學會海砂屋與氯離子檢測的關鍵知識。">
+<style>
+  :root{
+    --bg:#0e1726; --card:#16223a; --card2:#1d2c49;
+    --line:#2c3e63; --txt:#e8eefc; --sub:#9fb0d4;
+    --gold:#ffce4f; --good:#3ad29f; --bad:#ff6b6b; --blue:#4f9dff;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    background:radial-gradient(1200px 600px at 50% -10%,#1b2c4d 0%,var(--bg) 55%);
+    color:var(--txt);
+    font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+    display:flex;align-items:center;justify-content:center;
+    min-height:100%;padding:16px;line-height:1.6;
+  }
+  .wrap{width:100%;max-width:520px}
+  .card{
+    background:linear-gradient(180deg,var(--card2),var(--card));
+    border:1px solid var(--line);border-radius:20px;
+    padding:24px 22px;box-shadow:0 24px 60px rgba(0,0,0,.45);
+  }
+  .badge{
+    display:inline-block;font-size:12px;letter-spacing:1px;
+    color:var(--gold);border:1px solid #4a3d14;background:#241f0c;
+    padding:4px 10px;border-radius:999px;margin-bottom:14px;
+  }
+  h1{font-size:26px;line-height:1.25;margin-bottom:8px}
+  h1 .em{color:var(--gold)}
+  .lead{color:var(--sub);font-size:15px;margin-bottom:18px}
+  .topbar{display:flex;justify-content:space-between;align-items:center;
+    font-size:12px;color:var(--sub);margin-bottom:14px;gap:10px}
+  .progress{flex:1;height:8px;background:#0c1426;border-radius:99px;overflow:hidden;border:1px solid var(--line)}
+  .progress > i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--blue),var(--good));transition:width .4s}
+  .timer{font-variant-numeric:tabular-nums;color:var(--txt);font-weight:700}
+  .scene{font-size:13px;color:var(--blue);font-weight:700;margin-bottom:6px;letter-spacing:.5px}
+  .text{font-size:17px;margin-bottom:18px}
+  .opts{display:flex;flex-direction:column;gap:10px}
+  button.opt{
+    text-align:left;background:#14213a;border:1px solid var(--line);
+    color:var(--txt);padding:13px 15px;border-radius:13px;font-size:15px;
+    cursor:pointer;transition:transform .08s,border-color .15s,background .15s;
+    font-family:inherit;
+  }
+  button.opt:hover{border-color:var(--blue);background:#172a4a}
+  button.opt:active{transform:scale(.985)}
+  .cta{
+    width:100%;margin-top:6px;background:linear-gradient(90deg,var(--gold),#ffb020);
+    color:#241a00;font-weight:800;font-size:17px;border:0;border-radius:14px;
+    padding:15px;cursor:pointer;font-family:inherit;
+  }
+  .cta.alt{background:#22324f;color:var(--txt);font-weight:700}
+  .edu{
+    margin-top:16px;background:#0e1a30;border:1px dashed #36507f;border-radius:13px;
+    padding:13px 14px;font-size:13.5px;color:#cdddff;
+  }
+  .edu b{color:var(--gold)}
+  .end-icon{font-size:46px;line-height:1;margin-bottom:6px}
+  .result{font-size:14px;color:var(--sub);margin:8px 0 16px}
+  .stat-row{display:flex;gap:10px;margin:16px 0 4px}
+  .stat{flex:1;background:#0e1a30;border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+  .stat .n{font-size:22px;font-weight:800}
+  .stat .l{font-size:11px;color:var(--sub)}
+  .good{color:var(--good)} .bad{color:var(--bad)} .gold{color:var(--gold)}
+  .foot{margin-top:14px;text-align:center;font-size:11px;color:#5f6f93}
+  .hint{font-size:12px;color:var(--sub);margin-top:10px;text-align:center}
+  @keyframes shake{10%,90%{transform:translateX(-1px)}30%,70%{transform:translateX(3px)}50%{transform:translateX(-4px)}}
+  .shake{animation:shake .4s}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card" id="card"></div>
+  <div class="foot">寓教於樂 ·  都市更新 × 海砂屋（高氯離子混凝土）檢測 ·  與建商攜手讓家更安全</div>
+</div>
+
+<script>
+/* ============================================================
+   都更大作戰：海砂屋的逆襲
+   單檔純前端遊戲，可直接放上 GitHub Pages。
+   設計：很容易失敗，需正確判斷才能完成全部都更；
+        每一步都帶入建築與海砂屋檢測知識。
+   ============================================================ */
+
+// 劇情節點。type:'choice' 為決策；correct 為唯一正解 index。
+// 答錯 -> fail 結局（附教育說明）；答對 -> 進下一關。
+const SCENES = [
+  {
+    scene:"關卡 1 ／ 6 ·  住戶說明會",
+    text:"四十年老公寓，住戶滿臉懷疑：「都更是不是要騙我們房子？」這是合作的第一步，怎麼開場？",
+    opts:[
+      "拍胸脯保證「穩賺一倍、絕對沒風險！」",
+      "誠實說明都更目的與建築安全評估流程",
+      "暗示不簽就把他們列為釘子戶施壓"
+    ],
+    correct:1,
+    edu:"<b>都更的第一道牆是「信任」。</b>都市更新需要極高比例住戶同意，誇大話術或施壓只會讓整合破局。坦白溝通才有後續。",
+    failEdu:{
+      0:"誇大不實的保證讓住戶更不信任，整合當場破局。都更失敗的頭號原因就是<b>信任崩盤</b>。",
+      2:"施壓激起住戶反彈，被投訴施工不當。都更講求的是<b>協商與共識</b>，不是強拆。"
+    }
+  },
+  {
+    scene:"關卡 2 ／ 6 ·  現場勘查",
+    text:"走進地下室，你看到牆面有白色結晶物、天花板鋼筋外露且帶著紅褐色鏽斑、混凝土塊剝落。你怎麼判斷？",
+    opts:[
+      "可能是海砂屋徵兆，安排專業檢測",
+      "只是潮濕壁癌，粉刷蓋過去就好",
+      "老房子難免，不影響都更不用管"
+    ],
+    correct:0,
+    edu:"<b>鋼筋鏽蝕、混凝土剝落、白色結晶</b>都是高氯離子（海砂屋）的典型警訊。海砂中的氯離子會腐蝕鋼筋，正是推動都更的重要安全理由。",
+    failEdu:{
+      1:"白色結晶＋鋼筋鏽蝕往往不是單純壁癌，而是<b>氯離子腐蝕</b>。粉刷遮蓋等於隱匿結構風險，未來出事責任更大。",
+      2:"忽視鋼筋鏽蝕等於忽視<b>結構安全</b>。海砂屋鋼筋斷面減少，耐震能力大幅下降，絕不能放著不管。"
+    }
+  },
+  {
+    scene:"關卡 3 ／ 6 ·  選擇檢測方法",
+    text:"要確認是不是海砂屋，該用哪種方法判定「氯離子含量」？",
+    opts:[
+      "用眼睛看裂縫多不多就好",
+      "鑽心取樣，送驗混凝土氯離子含量",
+      "問隔壁鄰居住起來有沒有怪味"
+    ],
+    correct:1,
+    edu:"判定海砂屋要靠<b>混凝土鑽心取樣</b>，依 CNS 標準量測<b>水溶性氯離子含量（kg/m³）</b>。目視與口耳相傳都無法量化，不能當依據。",
+    failEdu:{
+      0:"裂縫多寡無法量化氯離子，目視不能取代<b>鑽心取樣檢測</b>。判斷錯誤會讓後續整修方向全錯。",
+      2:"鄰居感受不是科學數據。海砂屋必須靠<b>實驗室氯離子定量分析</b>才能認定。"
+    }
+  },
+  {
+    scene:"關卡 4 ／ 6 ·  檢測報告出爐",
+    text:"報告寫著：水溶性氯離子含量 0.45 kg/m³。現行標準上限約 0.3 kg/m³。面對超標，你的決定是？",
+    opts:[
+      "把數字改成 0.2 讓它「過關」",
+      "如實告知住戶：屬海砂屋、更該都更重建",
+      "報告先壓著，別嚇到住戶影響簽約"
+    ],
+    correct:1,
+    edu:"<b>0.45 > 0.3 kg/m³，已屬高氯離子混凝土。</b>鋼筋會持續腐蝕、保護層剝落、耐震下降。誠實揭露反而是說服住戶重建最有力的理由。",
+    failEdu:{
+      0:"竄改檢測數據是<b>違法造假</b>，一旦被查出，建商信譽與都更案全毀。安全數據不容動手腳。",
+      2:"隱匿超標報告，等於把住戶留在<b>危險建築</b>裡。事後追究，責任與賠償都會反噬整個案子。"
+    }
+  },
+  {
+    scene:"關卡 5 ／ 6 ·  釘子戶協商",
+    text:"九成住戶同意了，但一戶長輩堅持不搬：「我住了一輩子，你們別想趕我！」最後關頭怎麼處理？",
+    opts:[
+      "趁他外出偷偷先拆一部分",
+      "提供合理補償、安置方案，耐心面對面溝通",
+      "都九成了，乾脆放棄這一戶硬送件"
+    ],
+    correct:1,
+    edu:"都更卡關常卡在最後一兩戶。<b>合理補償＋安置＋誠意溝通</b>是化解之道；偷拆違法、強行送件則會被駁回。耐心，是都更最貴的成本。",
+    failEdu:{
+      0:"未經同意先行拆除屬<b>違法</b>，住戶提告、工程停擺，整案前功盡棄。",
+      2:"同意比例不足就送件會被主管機關<b>駁回</b>。少了一戶的整合，都更照樣過不了。"
+    }
+  },
+  {
+    scene:"關卡 6 ／ 6 ·  重建送件",
+    text:"全體整合完成！送件前的最後把關，新大樓的規劃重點該放在哪？",
+    opts:[
+      "用最便宜的工法，把成本壓到最低",
+      "符合耐震規範、嚴選建材，杜絕海砂再現",
+      "外觀做最炫就好，結構差不多即可"
+    ],
+    correct:1,
+    edu:"重建的初衷就是<b>安全</b>。採用合格砂石、控管氯離子、符合最新耐震法規，才不會讓下一代再面對海砂屋。這一步，圓滿達成都更！",
+    failEdu:{
+      0:"為省成本犧牲結構，等於重蹈海砂屋覆轍。重建的核心價值是<b>安全</b>，不是最低價。",
+      2:"外觀再炫，<b>結構不合格</b>仍是危樓。耐震與建材把關才是重建的根本。"
+    }
+  }
+];
+
+let idx=0, mistakes=0, startT=0, timerId=null;
+const card=document.getElementById('card');
+
+function fmt(ms){return (ms/1000).toFixed(1)+'s';}
+function startTimer(){
+  startT=performance.now();
+  clearInterval(timerId);
+  timerId=setInterval(()=>{
+    const t=document.getElementById('t');
+    if(t) t.textContent=fmt(performance.now()-startT);
+  },100);
+}
+
+function renderStart(){
+  clearInterval(timerId);
+  card.innerHTML=`
+    <span class="badge">寓教於樂 ·  互動劇情</span>
+    <h1>都更大作戰<br><span class="em">海砂屋的逆襲</span></h1>
+    <p class="lead">你是與建商合作的都更專案經理。從說明會、現場勘查、<b>海砂屋氯離子檢測</b>到釘子戶協商——每一步都可能讓都更破局。<br>一個錯誤就出局，看你能不能在 <b>30 秒內</b>順利完成全部都更！</p>
+    <button class="cta" onclick="begin()">▶ 開始挑戰</button>
+    <p class="hint">六道關卡 ·  選錯即失敗 ·  邊玩邊學建築安全知識</p>
+  `;
+}
+
+function begin(){
+  idx=0; mistakes=0;
+  startTimer();
+  renderScene();
+}
+
+function renderScene(){
+  const s=SCENES[idx];
+  const pct=Math.round((idx)/SCENES.length*100);
+  card.innerHTML=`
+    <div class="topbar">
+      <span>進度 ${idx}/${SCENES.length}</span>
+      <span class="progress"><i style="width:${pct}%"></i></span>
+      <span class="timer">⏱ <span id="t">0.0s</span></span>
+    </div>
+    <div class="scene">${s.scene}</div>
+    <div class="text">${s.text}</div>
+    <div class="opts" id="opts"></div>
+  `;
+  const box=document.getElementById('opts');
+  s.opts.forEach((o,i)=>{
+    const b=document.createElement('button');
+    b.className='opt'; b.textContent=o;
+    b.onclick=()=>choose(i);
+    box.appendChild(b);
+  });
+}
+
+function choose(i){
+  const s=SCENES[idx];
+  if(i===s.correct){
+    // 答對：顯示教育卡，前進
+    idx++;
+    if(idx>=SCENES.length){ renderWin(); }
+    else { renderCorrect(s); }
+  }else{
+    mistakes++;
+    renderFail(s,i);
+  }
+}
+
+function renderCorrect(s){
+  // 過關小結，含教育知識，按鈕進下一關
+  const pct=Math.round((idx)/SCENES.length*100);
+  card.innerHTML=`
+    <div class="topbar">
+      <span>進度 ${idx}/${SCENES.length}</span>
+      <span class="progress"><i style="width:${pct}%"></i></span>
+      <span class="timer">⏱ <span id="t">${fmt(performance.now()-startT)}</span></span>
+    </div>
+    <div class="end-icon">✅</div>
+    <div class="text" style="font-size:18px"><b class="good">判斷正確！</b></div>
+    <div class="edu">${s.edu}</div>
+    <button class="cta" style="margin-top:16px" onclick="renderScene()">下一關 →</button>
+  `;
+}
+
+function renderFail(s,i){
+  clearInterval(timerId);
+  const reason=(s.failEdu&&s.failEdu[i])||"這個選擇讓都更破局了。";
+  card.classList.add('shake');
+  setTimeout(()=>card.classList.remove('shake'),400);
+  card.innerHTML=`
+    <span class="badge" style="color:var(--bad);border-color:#5a2020;background:#2a1010">都更失敗</span>
+    <div class="end-icon">💥</div>
+    <h1 style="font-size:22px">這一關，<span style="color:var(--bad)">破局了</span></h1>
+    <div class="edu" style="margin-top:14px">${reason}</div>
+    <div class="edu" style="border-style:solid;border-color:#36507f"><b>正解觀念：</b>${s.edu}</div>
+    <div class="stat-row">
+      <div class="stat"><div class="n bad">${idx+1}/6</div><div class="l">倒在第幾關</div></div>
+      <div class="stat"><div class="n gold">${mistakes}</div><div class="l">累計失誤</div></div>
+    </div>
+    <button class="cta" onclick="begin()">🔁 不放棄，再來一次</button>
+    <button class="cta alt" style="margin-top:8px" onclick="renderStart()">回到首頁</button>
+    <p class="hint">都更本來就難——再接再厲！</p>
+  `;
+}
+
+function renderWin(){
+  clearInterval(timerId);
+  const used=performance.now()-startT;
+  const within=used<=30000;
+  card.innerHTML=`
+    <span class="badge" style="color:var(--good);border-color:#1d4a3a;background:#0c241b">都更成功</span>
+    <div class="end-icon">🏙️🎉</div>
+    <h1 style="font-size:23px">恭喜！<span class="good">全區都更完成</span></h1>
+    <p class="lead" style="margin-top:8px">海砂屋走入歷史，新大樓符合耐震規範。你用誠信、專業檢測與耐心溝通，闖過了重重難關。</p>
+    <div class="stat-row">
+      <div class="stat"><div class="n ${within?'good':'gold'}">${fmt(used)}</div><div class="l">${within?'30秒內達標！':'超過30秒，可再快'}</div></div>
+      <div class="stat"><div class="n ${mistakes===0?'good':'gold'}">${mistakes}</div><div class="l">總失誤次數</div></div>
+    </div>
+    <div class="edu" style="margin-top:8px"><b>學到的事：</b>海砂屋＝高氯離子混凝土，靠<b>鑽心取樣＋氯離子含量檢測（標準約 0.3 kg/m³）</b>判定；都更成敗繫於<b>住戶信任、誠實揭露與合理協商</b>。</div>
+    <button class="cta" style="margin-top:16px" onclick="begin()">🔁 再玩一次（挑戰零失誤）</button>
+    <p class="hint">${mistakes===0&&within?'完美通關！你是都更大師 🏆':'分享給朋友，看誰能零失誤又破 30 秒！'}</p>
+  `;
+}
+
+renderStart();
+</script>
+</body>
+</html>
